@@ -2,13 +2,6 @@
 session_start();
 include 'db.php';
 
-require 'PHPMailer-master/src/PHPMailer.php';
-require 'PHPMailer-master/src/SMTP.php';
-require 'PHPMailer-master/src/Exception.php';
-
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;
-
 // Access Control
 if (!isset($_SESSION['role'])) {
     header("Location: login.php");
@@ -42,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'], $_POST['boo
     $booking_id = $_POST['booking_id'];
     $action = $_POST['action'];
 
-    $stmt = $conn->prepare("SELECT lab_id, booking_date, ins_id FROM lab_bookings WHERE booking_id = ?");
+    $stmt = $conn->prepare("SELECT lab_id, booking_date FROM lab_bookings WHERE booking_id = ?");
     $stmt->bind_param("i", $booking_id);
     $stmt->execute();
     $res = $stmt->get_result();
@@ -51,7 +44,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'], $_POST['boo
         $data = $res->fetch_assoc();
         $lab_id = $data['lab_id'];
         $booking_date = $data['booking_date'];
-        $ins_id = $data['ins_id'];
 
         if ($action == 'Approved') {
             $conflict = $conn->prepare("SELECT booking_id FROM lab_bookings WHERE lab_id=? AND booking_date=? AND status='Approved' AND booking_id != ?");
@@ -71,40 +63,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'], $_POST['boo
                     $modalTitle = "Booking Approved";
                     $modalBody = "Booking has been approved successfully.";
                     $modalClass = "bg-success text-white";
-
-                    // Send email
-                    $email_stmt = $conn->prepare("SELECT ins_email FROM instructors WHERE ins_id = ?");
-                    $email_stmt->bind_param("i", $ins_id);
-                    $email_stmt->execute();
-                    $email_res = $email_stmt->get_result();
-                    if ($email_res->num_rows > 0) {
-                        $ins_email = $email_res->fetch_assoc()['ins_email'];
-                        $mail = new PHPMailer(true);
-                        try {
-                            $mail->isSMTP();
-                            $mail->Host = 'smtp.gmail.com';
-                            $mail->SMTPAuth = true;
-                            $mail->Username = 'pugalini.2002@gmail.com';
-                            $mail->Password = 'xohx eclz tyji lcqd'; // Use App Password
-                            $mail->SMTPSecure = 'tls';
-                            $mail->Port = 587;
-
-                            $mail->setFrom('pugalini.2002@gmail.com', 'Lab Management System');
-                            $mail->addAddress($ins_email);
-                            $mail->isHTML(true);
-                            $mail->Subject = 'Lab Booking Approved';
-                            $mail->Body = "
-                                Dear Instructor,<br><br>
-                                Your lab booking for <strong>Lab ID: $lab_id</strong> on <strong>$booking_date</strong> has been approved.<br><br>
-                                Regards,<br>Lab Management System
-                            ";
-                            $mail->send();
-                            $modalBody .= "<br><br>📧 Email sent to <strong>$ins_email</strong>.";
-                        } catch (Exception $e) {
-                            $modalBody .= "<br><br>⚠️ Email failed to send: <code>{$mail->ErrorInfo}</code>";
-                            $modalClass = "bg-warning text-dark";
-                        }
-                    }
                 } else {
                     $showModal = true;
                     $modalTitle = "Update Failed";

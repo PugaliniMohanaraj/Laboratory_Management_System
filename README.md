@@ -9,7 +9,6 @@ A web-based Laboratory Booking System developed using PHP and MySQL. This system
 - Equipment usage logging and approval
 - View reports of lab usage and booking schedules
 - Professional responsive UI with role-based dashboards
-- Email notifications (optional, can be integrated)
 - Secure session management and access control
 
 ## Technologies Used
